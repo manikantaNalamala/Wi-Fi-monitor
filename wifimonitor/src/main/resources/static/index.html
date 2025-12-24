@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Wi-Fi Stability Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Wi-Fi / Network Stability (Live)</h2>
+
+    <canvas id="latencyChart"></canvas>
+
+    <script>
+        const ctx = document.getElementById('latencyChart').getContext('2d');
+
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Latency (ms)',
+                        data: [],
+                        borderWidth: 2,
+                        tension: 0.3,
+                        spanGaps: false
+                    },
+                    {
+                        label: 'Network Drop',
+                        data: [],
+                        showLine: false,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        backgroundColor: 'red'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Time' }
+                    },
+                    y: {
+                        title: { display: true, text: 'Latency (ms)' },
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        async function loadData() {
+            const response = await fetch('/api/report/last-2-hours');
+            const data = await response.json();
+
+            chart.data.labels = data.map(d =>
+                new Date(d.timestamp).toLocaleTimeString()
+            );
+
+            // Latency values (null when unreachable → gap)
+            chart.data.datasets[0].data = data.map(d =>
+                d.reachable ? d.latencyMs : null
+            );
+
+            // Drop points (fixed Y-value to make them visible)
+            chart.data.datasets[1].data = data.map(d =>
+                d.reachable ? null : 0
+            );
+
+            chart.update();
+        }
+
+        loadData();
+        setInterval(loadData, 10000);
+    </script>
+
+</body>
+
+</html>
